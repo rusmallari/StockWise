@@ -529,9 +529,10 @@ def stock_detail(ticker):
     history = stocks_data.get_history(ticker)
     roi_and_risk = stocks_data.get_roi_and_risk(ticker)
     company_prediction = prediction.predict_next_week(ticker)
+    price_forecast = prediction.predict_price(ticker)
 
     return render_template("stock_detail.html", profile=profile, history=history, risk=roi_and_risk,
-                           prediction=company_prediction)
+                           prediction=company_prediction, price_forecast=price_forecast)
 
 
 # ---------------------------------------------------------------------------

@@ -63,7 +63,18 @@
         <p> Our model was not reliably better than a simple guess for this stock ({{ "%.1f" | format(prediction.accuracy * 100)}}% vs. 
             {{ "%.1f" | format(prediction.baseline * 100)}}%), so we will not show a forecast</p>
     {%endif%}
-    <p> Forecasts how much the stock's price may move based on past price patterns </p>
+    <p class = "subtitle"> Forecasts how much the stock's price may move based on past price patterns </p>
+
+    <h2 class="section-heading">Price Range Next Week (experimental)</h2>
+    {% if price_forecast is none %}
+        <p class="empty-state">Not enough price history to estimate a range.</p>
+    {% else %}
+        <p><strong>Likely between ${{ "%.2f"|format(price_forecast.low) }} and ${{ "%.2f"|format(price_forecast.high) }}</strong> (about a 2-in-3 chance)</p>
+        <p>Today's close: ${{ "%.2f"|format(price_forecast.last_close) }}</p>
+        <p class="subtitle">The range comes from how much {{ profile['symbol'] }} has been moving lately. In testing, our model's
+            exact price guesses were no more accurate than assuming the price stays the same, so treat the middle of
+            the range as a rough estimate. Not financial advice.</p>
+    {% endif %}
 
 
 </div>
