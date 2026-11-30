@@ -5,6 +5,7 @@ import io
 import re
 import secrets
 import hmac
+import math
 from datetime import datetime, date, timezone
 from collections import defaultdict
 from services import stocks_data, ai, user_context
@@ -525,6 +526,31 @@ def export_report():
 # category
 # ---------------------------------------------------------------------------
 
+# Validate transaction fields before saving them.
+def validate_transaction(name, amount, category, transaction_date, categories):
+    if not name:
+        raise ValueError("Transaction name is required.")
+
+    try:
+        amount = float(amount)
+    except ValueError:
+        raise ValueError("Amount must be a number.")
+    if not math.isfinite(amount) or amount <= 0:
+        raise ValueError("Amount must be greater than zero and finite.")
+
+    if category not in [row["name"] for row in categories]:
+        raise ValueError("Please select a valid category.")
+
+    try:
+        parsed_date = date.fromisoformat(transaction_date)
+        if parsed_date.isoformat() != transaction_date:
+            raise ValueError
+    except ValueError:
+        raise ValueError("Please enter a valid date.")
+
+    return amount
+
+
 @app.route("/transactions/add", methods=["GET", "POST"])
 @login_required
 def add_transaction():
@@ -535,15 +561,15 @@ def add_transaction():
     ).fetchall()
 
     if request.method == "POST":
-        name = request.form["name"].strip()
-        amount = request.form["amount"]
-        category = request.form["category"]
+        name = request.form.get("name", "").strip()
+        amount = request.form.get("amount", "")
+        category = request.form.get("category", "")
         today_date = request.form.get("date") or date.today().isoformat()
 
         try:
-            amount = float(amount)
-        except ValueError:
-            flash("Amount must be a number.")
+            amount = validate_transaction(name, amount, category, today_date, categories)
+        except ValueError as error:
+            flash(str(error))
             conn.close()
             return redirect(url_for("add_transaction"))
 
@@ -583,15 +609,17 @@ def edit_transaction(txn_id):
     ).fetchall()
 
     if request.method == "POST":
-        name = request.form["name"].strip()
+        name = request.form.get("name", "").strip()
+        amount = request.form.get("amount", "")
+        category = request.form.get("category", "")
+        date = request.form.get("date") or txn["date"]
+
         try:
-            amount = float(request.form["amount"])
-        except ValueError:
-            flash("Amount must be a number.")
+            amount = validate_transaction(name, amount, category, date, categories)
+        except ValueError as error:
+            flash(str(error))
             conn.close()
             return redirect(url_for("edit_transaction", txn_id=txn_id))
-        category = request.form["category"]
-        date = request.form.get("date") or txn["date"]
 
         conn.execute(
             "UPDATE transactions SET name = ?, amount = ?, category = ?, date = ? WHERE id = ? AND user_id = ?",
@@ -623,6 +651,17 @@ def delete_transaction(txn_id):
 # ---------------------------------------------------------------------------
 # Budget settings
 # ---------------------------------------------------------------------------
+# A zero limit means unlimited spending.
+def validate_budget_limit(value):
+    try:
+        limit = float(value) if value.strip() else 0
+    except ValueError:
+        raise ValueError("Budget limits must be numbers.")
+    if not math.isfinite(limit) or limit < 0:
+        raise ValueError("Budget limits must be finite and at least zero.")
+    return limit
+
+
 # DEMO 02 | FR4/FR5 | Flask saves budget changes to the database
 @app.route("/budget-settings", methods=["GET", "POST"])
 @login_required
@@ -631,27 +670,31 @@ def budget_settings():
     user_id = session["user_id"]
 
     if request.method == "POST":
-        # Update limits for existing categories
-        for key, value in request.form.items():
-            if key.startswith("limit_"):
-                cat_id = key.replace("limit_", "")
-                try:
-                    limit = float(value) if value.strip() != "" else 0
-                except ValueError:
-                    limit = 0
-                conn.execute(
-                    "UPDATE categories SET monthly_limit = ? WHERE id = ? AND user_id = ?",
-                    (limit, cat_id, user_id),
-                )
-
-        # Optionally add a new custom category
+        # Validate all limits before making any database changes.
+        updates = []
         new_category = request.form.get("new_category", "").strip()
+        try:
+            for key, value in request.form.items():
+                if key.startswith("limit_"):
+                    cat_id = key[6:]
+                    limit = validate_budget_limit(value)
+                    updates.append((limit, cat_id, user_id))
+
+            if new_category:
+                if len(new_category) > 80:
+                    raise ValueError("Category name must be 80 characters or fewer.")
+                new_limit = validate_budget_limit(request.form.get("new_category_limit", "0"))
+        except ValueError as error:
+            flash(str(error))
+            conn.close()
+            return redirect(url_for("budget_settings"))
+
+        # Save the changes after validation succeeds.
+        conn.executemany(
+            "UPDATE categories SET monthly_limit = ? WHERE id = ? AND user_id = ?",
+            updates,
+        )
         if new_category:
-            new_limit = request.form.get("new_category_limit", "0")
-            try:
-                new_limit = float(new_limit) if new_limit.strip() != "" else 0
-            except ValueError:
-                new_limit = 0
             conn.execute(
                 "INSERT OR IGNORE INTO categories (user_id, name, monthly_limit) VALUES (?, ?, ?)",
                 (user_id, new_category, new_limit),
