@@ -86,6 +86,17 @@
   .sw-dash-chart { height: 270px; max-width: 380px; margin: 0 auto; }
   .sw-dash-empty { padding: 35px 12px; color: var(--muted); text-align: center; font-size: 0.9rem; }
   .sw-dash-empty a { display: inline-block; margin-top: 12px; }
+  .sw-dash-filters { margin-bottom: 16px; }
+  .sw-dash-filter-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  }
+  .sw-dash-filters label { margin: 0 0 6px; }
+  .sw-dash-filters input, .sw-dash-filters select { min-width: 0; }
+  .sw-dash-filter-actions {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 12px; flex-wrap: wrap;
+  }
+  .sw-dash-filter-count { color: var(--muted); font-size: 0.82rem; }
   .sw-dash-table-wrap { max-height: 420px; overflow: auto; }
   .sw-dash-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   .sw-dash-table th {
@@ -114,7 +125,7 @@
     .sw-dash-header h1 { font-size: 1.6rem; }
   }
   @media (max-width: 480px) {
-    .sw-dash-stats { grid-template-columns: 1fr; }
+    .sw-dash-stats, .sw-dash-filter-grid { grid-template-columns: 1fr; }
     .sw-dash-panel, .sw-dash-stat { padding: 18px; }
     .sw-dash-actions { width: 100%; }
     .sw-dash-button { flex: 1; }
@@ -252,6 +263,42 @@
         </div>
       </div>
       {% if transactions %}
+        <!-- FR7: Search and filter transaction history -->
+        <form id="transaction-filters" class="sw-dash-filters" hidden>
+          <div class="sw-dash-filter-grid">
+            <div>
+              <label for="transaction-search">Search</label>
+              <input id="transaction-search" type="search" placeholder="Transaction name">
+            </div>
+            <div>
+              <label for="transaction-category">Category</label>
+              <select id="transaction-category">
+                <option value="">All categories</option>
+              </select>
+            </div>
+            <div>
+              <label for="transaction-from">From date</label>
+              <input id="transaction-from" type="date">
+            </div>
+            <div>
+              <label for="transaction-to">To date</label>
+              <input id="transaction-to" type="date">
+            </div>
+            <div>
+              <label for="transaction-sort">Sort by</label>
+              <select id="transaction-sort">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="highest">Highest amount</option>
+                <option value="lowest">Lowest amount</option>
+              </select>
+            </div>
+          </div>
+          <div class="sw-dash-filter-actions">
+            <span id="transaction-count" class="sw-dash-filter-count" role="status"></span>
+            <button id="transaction-clear" class="sw-dash-button secondary" type="button">Clear filters</button>
+          </div>
+        </form>
         <div class="sw-dash-table-wrap">
           <table class="sw-dash-table">
             <thead>
@@ -264,9 +311,10 @@
               </tr>
             </thead>
             <!-- DEMO 05 | FR7 | Display transactions using Jinja -->
-            <tbody>
+            <tbody id="transaction-rows">
               {% for t in transactions %}
-                <tr>
+                <tr data-name="{{ t['name'] }}" data-category="{{ t['category'] }}"
+                    data-date="{{ t['date'] }}" data-amount="{{ t['amount'] }}">
                   <td>{{ t['date'] }}</td>
                   <td>{{ t['name'] }}</td>
                   <td><span class="badge">{{ t['category'] }}</span></td>
@@ -284,12 +332,79 @@
             </tbody>
           </table>
         </div>
+        <p id="transaction-no-results" class="sw-dash-empty" hidden>No matching transactions.</p>
       {% else %}
         <p class="sw-dash-empty">No transactions yet. Add one to get started.</p>
       {% endif %}
     </section>
   </div>
 </div>
+
+{% if transactions %}
+<script>
+  const filterForm = document.getElementById('transaction-filters');
+  const transactionBody = document.getElementById('transaction-rows');
+  const transactionRows = Array.from(transactionBody.rows);
+  const searchInput = document.getElementById('transaction-search');
+  const categoryInput = document.getElementById('transaction-category');
+  const fromInput = document.getElementById('transaction-from');
+  const toInput = document.getElementById('transaction-to');
+  const sortInput = document.getElementById('transaction-sort');
+  const countLabel = document.getElementById('transaction-count');
+  const noResults = document.getElementById('transaction-no-results');
+
+  // Include categories from saved transactions.
+  const savedCategories = [...new Set(transactionRows.map(row => row.dataset.category))];
+  savedCategories.sort().forEach(category => {
+    categoryInput.add(new Option(category, category));
+  });
+
+  function filterTransactions() {
+    const search = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    const sortedRows = [...transactionRows];
+
+    sortedRows.sort((a, b) => {
+      if (sortInput.value === 'oldest') {
+        return a.dataset.date.localeCompare(b.dataset.date);
+      }
+      if (sortInput.value === 'highest') {
+        return Number(b.dataset.amount) - Number(a.dataset.amount);
+      }
+      if (sortInput.value === 'lowest') {
+        return Number(a.dataset.amount) - Number(b.dataset.amount);
+      }
+      return b.dataset.date.localeCompare(a.dataset.date);
+    });
+
+    // Filter the table without changing budget totals.
+    for (const row of sortedRows) {
+      const matches = row.dataset.name.toLowerCase().includes(search)
+        && (!categoryInput.value || row.dataset.category === categoryInput.value)
+        && (!fromInput.value || row.dataset.date >= fromInput.value)
+        && (!toInput.value || row.dataset.date <= toInput.value);
+
+      row.hidden = !matches;
+      if (matches) visible++;
+      transactionBody.appendChild(row);
+    }
+
+    countLabel.textContent = `Showing ${visible} of ${transactionRows.length} transactions`;
+    noResults.hidden = visible !== 0;
+  }
+
+  filterForm.addEventListener('input', filterTransactions);
+  filterForm.addEventListener('change', filterTransactions);
+  filterForm.addEventListener('submit', event => event.preventDefault());
+  document.getElementById('transaction-clear').addEventListener('click', () => {
+    filterForm.reset();
+    filterTransactions();
+  });
+
+  filterForm.hidden = false;
+  filterTransactions();
+</script>
+{% endif %}
 
 <!-- DEMO 06 | FR7 | Chart.js displays spending by category -->
 {% if chart_labels %}
