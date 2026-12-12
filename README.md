@@ -1,7 +1,7 @@
 # StockWise (A personal finance and expense tracker)
 
-This app allows users to manage their monthly expenses, as well as look into investing into stock with resources such as AI chatbot/articles from NY Times API.
-When stocks are search it displays, performance of the stock within the last year, theoretical ROI and Risk assessment.
+This app allows users to manage their monthly expenses, as well as look into investing in stocks with resources such as the AI chatbot and articles from the NY Times API.
+When stocks are searched, the app displays their performance within the last year, theoretical ROI, and risk assessment.
 
 ## Features
 - User signup/login (password hashing via Werkzeug)
@@ -9,25 +9,77 @@ When stocks are search it displays, performance of the stock within the last yea
 - Default + custom expense categories
 - Monthly budget limits per category with over/near-limit alerts
 - Transaction history table
+- Search, filter, and sort transactions by name, category, date, and amount
+- Monthly reports with category breakdowns, a six-month spending trend, and CSV export
+- Backend validation for transactions and budget limits
 - Spending-by-category pie chart (Chart.js)
 - Stock search (ROI, performance over the past year, and risk assessment)
-- Article Search gives validation on why to choose a stock
-- AI chatbot (answers all finance related questions)
+- Experimental stock volatility and future price range predictions
+- Article Search helps users research stocks and financial topics
+- AI chatbot (answers finance related questions)
 
 ## Run it
 
-```bash
+Before starting, make sure Python 3.10 or newer and Git are installed.
+
+### 1. Download the project
+
+Open PowerShell in the folder where you want to save the project:
+
+```powershell
+git clone https://github.com/rusmallari/StockWise.git
+cd StockWise
+```
+
+If you downloaded the ZIP from GitHub instead, extract it and open PowerShell in the extracted project folder.
+
+### 2. Set up the virtual environment
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+```
+
+If PowerShell blocks activation, you can install the dependencies directly using `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` and use that Python executable to launch the app.
+
+### 3. Configure the API keys
+
+Create a file called `.env` in the same folder as `stockwise_app.py`.
+
+```dotenv
+OPENAI_API_KEY=your_openai_api_key
+NYT_API_KEY=your_nyt_api_key
+```
+
+Replace the placeholders with your own API keys. The OpenAI key is used for the AI chatbot and the NYT key is used for Article Search. The rest of the app can be launched without these keys, but the corresponding features will not work without valid credentials. Stock data is retrieved using yfinance and does not require a separate API key.
+
+API keys can be obtained from:
+- OpenAI: https://platform.openai.com/api-keys
+- New York Times: https://developer.nytimes.com/
+
+Do not share your API keys or upload the `.env` file to GitHub.
+
+### 4. Start the app
+
+```powershell
 python stockwise_app.py
 ```
+
+If you did not activate the virtual environment, run `.\.venv\Scripts\python.exe stockwise_app.py` instead.
 
 Then visit http://127.0.0.1:5000 — the SQLite database (`stockwise.db`) is
 created automatically on first run.
 
+Create an account or log in to access the dashboard. To stop the server, press Ctrl+C in PowerShell.
+
 ## Structure
-- `app.py` — routes, models (raw SQLite), auth
+- `stockwise_app.py` — routes, models (raw SQLite), auth
 - `templates/` — Jinja2 templates
 - `static/style.css` — styling
+- `services/` — stock data, predictions, article search, and AI chatbot
+- `tests/` — automated tests
+- `requirements.txt` — required Python libraries
 
 ## User Settings
 
@@ -84,5 +136,7 @@ Run the automated suite (temporary test database, mocked external services):
 
 The suite checks legacy migration, defaults, saving and login persistence,
 user isolation, username validation, CSRF rejection, chat availability, budget
-warnings, transaction operations, and authenticated navigation. Real market,
+warnings, transaction operations, and authenticated navigation. The suite also
+checks monthly reports, CSV export, transaction input validation, and budget
+validation. All 18 tests passed in the final local test run. Real market,
 NYT, and AI responses still depend on the existing services and credentials.
