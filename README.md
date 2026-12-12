@@ -50,6 +50,7 @@ Create a file called `.env` in the same folder as `stockwise_app.py`.
 ```dotenv
 OPENAI_API_KEY=your_openai_api_key
 NYT_API_KEY=your_nyt_api_key
+OPENAI_MODEL=gpt-4o-mini
 ```
 
 Replace the placeholders with your own API keys. The OpenAI key is used for the AI chatbot and the NYT key is used for Article Search. The rest of the app can be launched without these keys, but the corresponding features will not work without valid credentials. Stock data is retrieved using yfinance and does not require a separate API key.
