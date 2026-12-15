@@ -5,11 +5,13 @@ When stocks are searched, the app displays their performance within the last yea
 
 ## Team Members
 
-- Russel Mallari - [rusmallari](https://github.com/rusmallari)
-- Sahil Modi - [MOPAR95](https://github.com/MOPAR95)
-- Luis Torres - [luis-txrres](https://github.com/luis-txrres)
-- Bruce Le - [bruciethegoosie](https://github.com/bruciethegoosie)
-- 
+| Name | GitHub Profile |
+|------|----------------|
+| Russel Mallari | [@rusmallari](https://github.com/rusmallari) |
+| Sahil Modi | [@MOPAR95](https://github.com/MOPAR95) |
+| Luis Torres | [@luis-txrres](https://github.com/luis-txrres) |
+| Bruce Le | [@bruciethegoosie](https://github.com/bruciethegoosie) |
+
 ## Features
 - User signup/login (password hashing via Werkzeug)
 - Add, edit, delete transactions (name, amount, category, date)
