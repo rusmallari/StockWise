@@ -3,6 +3,13 @@
 This app allows users to manage their monthly expenses, as well as look into investing in stocks with resources such as the AI chatbot and articles from the NY Times API.
 When stocks are searched, the app displays their performance within the last year, theoretical ROI, and risk assessment.
 
+## Team Members
+
+- Russel Mallari - [rusmallari](https://github.com/rusmallari)
+- Sahil Modi - [MOPAR95](https://github.com/MOPAR95)
+- Luis Torres - [luis-txrres](https://github.com/luis-txrres)
+- Bruce Le - [bruciethegoosie](https://github.com/bruciethegoosie)
+- 
 ## Features
 - User signup/login (password hashing via Werkzeug)
 - Add, edit, delete transactions (name, amount, category, date)
