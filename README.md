@@ -1,7 +1,15 @@
 # StockWise (A personal finance and expense tracker)
 
+**Course:** CPSC 491, Fall 2026  
+**Project Advisor:** Dr. Lidia Morrison  
+**University:** California State University, Fullerton
+
+## GitHub Repository
+
+[StockWise Source Code](https://github.com/rusmallari/StockWise)
+
 This app allows users to manage their monthly expenses, as well as look into investing in stocks with resources such as the AI chatbot and articles from the NY Times API.
-When stocks are searched, the app displays their performance within the last year, theoretical ROI, and risk assessment.
+When stocks are searched, the app displays their performance within the last year, historical ROI, and risk assessment.
 
 ## Team Members
 
@@ -24,8 +32,13 @@ When stocks are searched, the app displays their performance within the last yea
 - Spending-by-category pie chart (Chart.js)
 - Stock search (ROI, performance over the past year, and risk assessment)
 - Experimental stock volatility and future price range predictions
-- Article Search helps users research stocks and financial topics
-- AI chatbot (answers finance related questions)
+- Stock Movers (Top Gainers, Top Losers, and Most Active)
+- Financial article search helps users research stocks and financial topics
+- AI chatbot (answers finance-related questions)
+- User profile and password management
+- Light and dark mode
+- Customizable assistant and notification preferences
+- CSRF protection for POST requests
 
 ## Run it
 
@@ -54,7 +67,9 @@ If PowerShell blocks activation, you can install the dependencies directly using
 
 ### 3. Configure the API keys
 
-Create a file called `.env` in the same folder as `stockwise_app.py`.
+For grading purposes, a separate `.env` file containing the API keys is provided through Canvas. Place this file in the same folder as `stockwise_app.py`. There is no need to generate new API keys if the provided credentials are being used.
+
+For a separate installation, create a file called `.env` in the same folder as `stockwise_app.py`.
 
 ```dotenv
 OPENAI_API_KEY=your_openai_api_key
@@ -64,11 +79,13 @@ OPENAI_MODEL=gpt-4o-mini
 
 Replace the placeholders with your own API keys. The OpenAI key is used for the AI chatbot and the NYT key is used for Article Search. The rest of the app can be launched without these keys, but the corresponding features will not work without valid credentials. Stock data is retrieved using yfinance and does not require a separate API key.
 
+Optionally, set `SECRET_KEY` to a private random value in the `.env` file for Flask session security. The app uses a development fallback if it is not set.
+
 API keys can be obtained from:
 - OpenAI: https://platform.openai.com/api-keys
 - New York Times: https://developer.nytimes.com/
 
-Do not share your API keys or upload the `.env` file to GitHub.
+Keep the `.env` file private and do not upload it to GitHub.
 
 ### 4. Start the app
 
@@ -78,18 +95,18 @@ python stockwise_app.py
 
 If you did not activate the virtual environment, run `.\.venv\Scripts\python.exe stockwise_app.py` instead.
 
-Then visit http://127.0.0.1:5000 — the SQLite database (`stockwise.db`) is
+Then visit http://127.0.0.1:5000. The SQLite database (`stockwise.db`) is
 created automatically on first run.
 
 Create an account or log in to access the dashboard. To stop the server, press Ctrl+C in PowerShell.
 
 ## Structure
-- `stockwise_app.py` — routes, models (raw SQLite), auth
-- `templates/` — Jinja2 templates
-- `static/style.css` — styling
-- `services/` — stock data, predictions, article search, and AI chatbot
-- `tests/` — automated tests
-- `requirements.txt` — required Python libraries
+- `stockwise_app.py`: routes, models (raw SQLite), auth
+- `templates/`: Jinja2 templates
+- `static/style.css`: styling
+- `services/`: stock data, predictions, article search, and AI chatbot
+- `tests/`: automated tests
+- `requirements.txt`: required Python libraries
 
 ## User Settings
 
@@ -148,5 +165,11 @@ The suite checks legacy migration, defaults, saving and login persistence,
 user isolation, username validation, CSRF rejection, chat availability, budget
 warnings, transaction operations, and authenticated navigation. The suite also
 checks monthly reports, CSV export, transaction input validation, and budget
-validation. All 18 tests passed in the final local test run. Real market,
+validation. All 18 tests passed in the December 1, 2026 local test run. Real market,
 NYT, and AI responses still depend on the existing services and credentials.
+
+## Video Tutorial
+
+A video tutorial demonstrating how to download, configure, and run StockWise is included separately in the final Canvas submission.
+
+Video file (found in canvas): `StockwiseHowto_bysahil.mp4`
